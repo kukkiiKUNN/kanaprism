@@ -406,7 +406,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 //   シェーダー：その結果をもとに、1画素ずつ光の明るさを足す（GPU なのでなめらか）
 // =====================================================================
 const N = 41;                 // 380〜700nm を 41 色に
-const A = 1.52, B = 14000;    // コーシーの式 n(λ) = A + B/λ²（B は nm²）
+const A = 1.5, B = 22000;     // コーシーの式 n(λ) = A + B/λ²（B は nm²）
 
 // 波長 → 色（CIE 1931 の近似。全部足すと白になるようにそろえる）
 function gs(x, m, a, b) { const t = (x - m) / (x < m ? a : b); return Math.exp(-0.5 * t * t); }
@@ -422,7 +422,11 @@ const waves = [];
     waves.push({ n: A + B / (l * l), rgb });
     rgb.forEach((v, k) => sum[k] += v);
   }
-  for (const w of waves) w.rgb = w.rgb.map((v, k) => v / sum[k]);
+  for (const w of waves) {
+    w.rgb = w.rgb.map((v, k) => v / sum[k]);
+    const most = Math.max(...w.rgb, 1e-6);
+    w.vivid = w.rgb.map(v => Math.pow(v / most, 0.8)); // 紙に塗るときの、あざやかな色
+  }
 }
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1];
@@ -470,8 +474,9 @@ uniform float uScale, uTime;
 uniform vec2 uTri[3];      // プリズムの角
 uniform vec2 uP0, uIn;     // 光が入る点、入ってくる向き
 uniform vec4 uOut[N];      // 色ごと：出る点(xy)、出ていく向き(zw)
-uniform vec3 uCol[N];      // 色ごとの色 × 通りぬけた明るさ
+uniform vec3 uCol[N];      // 色ごとのあざやかな色 × 通りぬけた明るさ
 uniform float uW;          // 光のはば
+uniform float uRound;      // プリズムの角の丸み
 uniform vec4 uRef;         // 入口ではね返った光（はじまり xy、向き zw）
 uniform vec4 uRef2;        // 出口で内がわにはね返った光（はじまり xy、おわり zw）
 uniform vec2 uRefK;        // その明るさ
@@ -490,63 +495,83 @@ float tri(vec2 p){
   return -sqrt(d.x) * sign(d.y);
 }
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
-  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }
 vec3 aces(vec3 x){ return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.); }
+// いちばん明るい色を1にそろえる（色の重なりが白っぽくなるように）
+vec3 bright(vec3 c){ return c / max(max(c.r, c.g), max(c.b, 1e-4)); }
 
 void main(){
   vec2 p = vec2(gl_FragCoord.x, uSize.y * uScale - gl_FragCoord.y) / uScale;
-  // 空気中のちり（光の筋がゆらぐ）
-  vec2 q = p * .006;
-  float dust = .72 + .55 * (noise(q * 3. + vec2(uTime * .06, 0.)) * .6 + noise(q * 9. - vec2(0., uTime * .09)) * .4);
+  vec2 uv = p / uSize;
   vec3 c = vec3(0.);
 
-  // 入ってくる白い光
-  float d = seg(p, uP0 - uIn * 5000., uP0);
-  c += vec3(1.) * (1.5 * exp(-d * d / (uW * uW)) + .045 * exp(-d / (uW * 5.))) * dust;
-
-  // ガラスの中と、外に出た光（色ごと）
+  // ---- 外に出た光：くっきりした帯 ＋ まわりに広がる、やわらかい光 ----
+  vec3 inner = vec3(0.);
   for (int i = 0; i < N; i++) {
     vec2 e = uOut[i].xy, dir = uOut[i].zw;
+    vec3 col = uCol[i];
     float di = seg(p, uP0, e);
-    c += uCol[i] * .9 * exp(-di * di / (uW * uW * .5));
+    inner += col * exp(-di * di / (uW * uW * 2.));           // ガラスの中の帯
     vec2 v = p - e;
     float along = dot(v, dir);
-    if (along > 0.) {
+    if (along > -uW) {
       float side = abs(v.x * dir.y - v.y * dir.x);
-      float w = uW * (1. + along * .0016);
-      float k = (1.8 * exp(-side * side / (w * w)) + .035 * exp(-side / (w * 4.))) * (uW / w) * exp(-along * .00045);
-      c += uCol[i] * k * dust;
+      float a = max(along, 0.);
+      float ws = uW * (.8 + a * .005);
+      float wg = uW * 1.5 + a * .24;
+      float k = exp(-side * side / (ws * ws)) * 1.1 + exp(-side * side / (wg * wg)) * .45 * (uW * 6. / (wg + uW * 4.));
+      c += col * k * exp(-a * .0004);
     }
-    c += uCol[i] * exp(-length(v) / (uW * 1.3)) * .9; // 出口の小さな輝き
+    c += col * exp(-length(v) / (uW * 1.2)) * .8;            // 出口の輝き
   }
-  // フレネルの式で、はね返った分の光（入口で外へ、出口で中へ）
-  float rd = seg(p, uRef.xy, uRef.xy + uRef.zw * 5000.);
-  c += vec3(1.) * uRefK.x * (.7 * exp(-rd * rd / (uW * uW * .5))) * dust;
-  float rd2 = seg(p, uRef2.xy, uRef2.zw);
-  c += vec3(.9, .9, 1.) * uRefK.y * exp(-rd2 * rd2 / (uW * uW * .4));
+  c *= 3.2 / float(N);
+  inner *= 3.2 / float(N);
 
-  // ガラス
-  float s = tri(p);
+  // ---- ガラス（角が丸い・面取り・くもり） ----
+  float s = tri(p) - uRound;
   vec2 g = vec2(tri(p + vec2(1, 0)) - tri(p - vec2(1, 0)), tri(p + vec2(0, 1)) - tri(p - vec2(0, 1)));
-  vec2 nrm = normalize(g + 1e-6);                    // ふちの向き（外向き）
-  float lit = pow(max(dot(nrm, -uIn), 0.), 6.);      // 光の来る側のふちほど明るい
-  float rim = smoothstep(1.3, 0., abs(s));           // 細いふち
-  c += vec3(.82, .8, .92) * rim * (.2 + 1.3 * lit);
-  c += vec3(.5, .48, .62) * exp(-abs(s) * .3) * .025; // ふちのにじみ
+  vec2 nrm = normalize(g + 1e-6);                  // ふちの向き（外向き）
+  float lit = max(dot(nrm, -uIn), 0.);             // 光の来る側
+  float top = dot(nrm, normalize(vec2(-.45, -.9))); // 上からの部屋の光
   if (s < 0.) {
-    c *= .8;                                         // ガラスが光を少し吸う
-    c += vec3(.62, .6, .78) * smoothstep(-6., -1., s) * (.04 + .12 * lit); // 面取りの照り返し
-    c += vec3(.008, .007, .014) * smoothstep(-70., 0., s);
+    c = c * .75 + vec3(.05, .045, .075);                              // くもりガラス（後ろが少しぼやけて暗く）
+    c += inner * .9;                                                  // 中を通る光の色の帯
+    float bevel = smoothstep(-uRound * 2.6, 0., s);                   // 面取り
+    c += vec3(.75, .74, .85) * bevel * bevel * (.12 + .25 * max(top, 0.) + .9 * pow(lit, 3.));
+    c *= 1. - bevel * bevel * bevel * .25 * smoothstep(.2, -.8, top); // 反対の面は暗く
+    c += vec3(.9) * smoothstep(-uRound * .9, -uRound * .35, s) * smoothstep(0., -uRound * .45, s) * (.18 + .5 * lit); // ふちの照り
   }
-  c += vec3(1.) * exp(-length(p - uP0) / (uW * 1.5)) * .7; // 入口の輝き
+  c += vec3(.6, .58, .7) * smoothstep(1.2, 0., abs(s)) * (.35 + .8 * lit);   // 細い輪郭
+  c += vec3(.4, .38, .55) * exp(-abs(s) / 6.) * .05;                         // ふちのにじみ
+
+  // ---- 入ってくる白い光（ふちに青とピンクのにじみ） ----
+  float d = seg(p, uP0 - uIn * 5000., uP0);
+  float sd = (p.x - uP0.x) * uIn.y - (p.y - uP0.y) * uIn.x; // 光のどちら側か
+  float onLine = step(d - abs(sd), .5);
+  c += vec3(1.) * 1.6 * exp(-d * d / (uW * uW * .3));
+  c += vec3(.35, .55, 1.) * .55 * exp(-pow((sd - uW * .75) / (uW * .4), 2.)) * onLine;
+  c += vec3(1., .4, .7) * .45 * exp(-pow((sd + uW * .75) / (uW * .4), 2.)) * onLine;
+  c += vec3(.55, .55, .8) * .06 * exp(-d / (uW * 4.));
+
+  // はね返った光（フレネルの式）
+  float rd = seg(p, uRef.xy, uRef.xy + uRef.zw * 5000.);
+  c += vec3(1.) * uRefK.x * 4. * exp(-rd * rd / (uW * uW * .3));
+  float rd2 = seg(p, uRef2.xy, uRef2.zw);
+  c += vec3(.95, .95, 1.) * uRefK.y * 3. * exp(-rd2 * rd2 / (uW * uW * .3));
+
+  // ---- 光の当たる所の星形の輝きと、レンズの輪 ----
+  vec2 q = p - uP0;
+  float r = length(q), ang = atan(q.y, q.x);
+  c += vec3(1.) * (exp(-r / (uW * .8)) * 1.1 + exp(-r / (uW * 4.)) * .12
+       + pow(abs(cos(ang * 2. + .35)), 160.) * exp(-r / (uW * 7.)) * .35
+       + pow(abs(cos(ang * 3. + 1.1)), 200.) * exp(-r / (uW * 5.)) * .18);
+  vec2 rc = uP0 - uIn * uW * 10.;
+  float ring = abs(length(p - rc) - uW * 2.6);
+  c += vec3(.55, .5, 1.) * (exp(-ring * ring / (uW * .12)) * .22 + step(length(p - rc), uW * 2.6) * .03);
 
   // 背景（うっすら紫）と、すみを暗く
-  vec2 uv = p / uSize;
-  c += vec3(.007, .005, .013) * (1.2 - length(uv - vec2(.6, .35)));
+  c += vec3(.012, .008, .022) * (1.2 - length(uv - vec2(.6, .35)));
   c *= 1. - .35 * dot(uv - .5, uv - .5);
-  // 下は暗くして、文字を読みやすく
-  c *= mix(1., .2, smoothstep(.55, 1., uv.y));
+  c *= mix(1., .22, smoothstep(.55, 1., uv.y)); // 下は暗くして、文字を読みやすく
 
   c = pow(aces(c), vec3(1. / 2.2));
   c += (hash(gl_FragCoord.xy + uTime) - .5) / 255.; // 帯のムラを消す
@@ -566,13 +591,13 @@ if (gl) {
   const at = gl.getAttribLocation(prog, 'pos');
   gl.enableVertexAttribArray(at);
   gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
-  for (const k of ['uSize', 'uScale', 'uTime', 'uTri', 'uP0', 'uIn', 'uOut', 'uCol', 'uW', 'uRef', 'uRef2', 'uRefK']) U[k] = gl.getUniformLocation(prog, k);
+  for (const k of ['uSize', 'uScale', 'uTime', 'uTri', 'uP0', 'uIn', 'uOut', 'uCol', 'uW', 'uRef', 'uRef2', 'uRefK', 'uRound']) U[k] = gl.getUniformLocation(prog, k);
 }
 
 const best = Math.min(devicePixelRatio || 1, 1.5); // 解像度のいちばん上
 let W = 0, H = 0, q = window.FIXQ || best * 0.8;  // q：解像度の倍率（重ければ自動で下げる）
 let goal = 0, now = 0, heroOn = true;
-let pointer = null, look = 0.1, lookGoal = 0.1; // 光の来る向き（角度）。マウスか指の場所で決まる
+let pointer = null, look = 0.05, lookGoal = 0.05; // 光の来る向き（角度）。マウスか指の場所で決まる
 const outArr = new Float32Array(N * 4), colArr = new Float32Array(N * 3);
 
 function size() {
@@ -615,7 +640,7 @@ function frame(t) {
   if (pointer && Math.hypot(pointer[0] - cen[0], pointer[1] - cen[1]) > r * 0.9) {
     lookGoal = Math.atan2(cen[1] - pointer[1], cen[0] - pointer[0]);
   } else if (!pointer) {
-    lookGoal = 0.1 + now * 0.15 + (still ? 0 : Math.sin(t / 3000) * 0.03);
+    lookGoal = 0.05 + now * 0.15 + (still ? 0 : Math.sin(t / 3000) * 0.03);
   }
   let turnBy = lookGoal - look;
   turnBy = Math.atan2(Math.sin(turnBy), Math.cos(turnBy)); // いちばん近い回り方で
@@ -648,7 +673,7 @@ function frame(t) {
           if (out) {
             power *= pass(w.n, 1, out.ci, out.ct);
             outArr[i * 4] = h.p[0]; outArr[i * 4 + 1] = h.p[1]; outArr[i * 4 + 2] = out.d[0]; outArr[i * 4 + 3] = out.d[1];
-            for (let k = 0; k < 3; k++) colArr[i * 3 + k] = w.rgb[k] * power;
+            for (let k = 0; k < 3; k++) colArr[i * 3 + k] = w.vivid[k] * power;
             const dev = Math.atan2(out.d[1], out.d[0]) - na;
             // まん中の色で、出口で中へはね返る光も1本
             if (i === 20) {
@@ -676,6 +701,7 @@ function frame(t) {
   gl.uniform4fv(U.uOut, outArr);
   gl.uniform3fv(U.uCol, colArr);
   gl.uniform1f(U.uW, r * 0.03 + 2);
+  gl.uniform1f(U.uRound, r * 0.05);
   gl.uniform4fv(U.uRef, ref);
   gl.uniform4fv(U.uRef2, ref2);
   gl.uniform2f(U.uRefK, refK, ref2K);
