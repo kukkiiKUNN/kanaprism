@@ -472,6 +472,9 @@ uniform vec2 uP0, uIn;     // 光が入る点、入ってくる向き
 uniform vec4 uOut[N];      // 色ごと：出る点(xy)、出ていく向き(zw)
 uniform vec3 uCol[N];      // 色ごとの色 × 通りぬけた明るさ
 uniform float uW;          // 光のはば
+uniform vec4 uRef;         // 入口ではね返った光（はじまり xy、向き zw）
+uniform vec4 uRef2;        // 出口で内がわにはね返った光（はじまり xy、おわり zw）
+uniform vec2 uRefK;        // その明るさ
 out vec4 o;
 
 float seg(vec2 p, vec2 a, vec2 b){ vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0., 1.); return length(pa - ba * h); }
@@ -515,18 +518,32 @@ void main(){
       float k = (1.8 * exp(-side * side / (w * w)) + .035 * exp(-side / (w * 4.))) * (uW / w) * exp(-along * .00045);
       c += uCol[i] * k * dust;
     }
+    c += uCol[i] * exp(-length(v) / (uW * 1.3)) * .9; // 出口の小さな輝き
   }
+  // フレネルの式で、はね返った分の光（入口で外へ、出口で中へ）
+  float rd = seg(p, uRef.xy, uRef.xy + uRef.zw * 5000.);
+  c += vec3(1.) * uRefK.x * (.7 * exp(-rd * rd / (uW * uW * .5))) * dust;
+  float rd2 = seg(p, uRef2.xy, uRef2.zw);
+  c += vec3(.9, .9, 1.) * uRefK.y * exp(-rd2 * rd2 / (uW * uW * .4));
 
   // ガラス
   float s = tri(p);
-  float edge = exp(-abs(s) * .9);
-  float near = exp(-length(p - uP0) / 120.);
-  c += vec3(.55, .52, .62) * edge * (.28 + 1.4 * near);
-  if (s < 0.) c += vec3(.008, .006, .014) + vec3(.03, .026, .05) * smoothstep(-40., 0., s);
+  vec2 g = vec2(tri(p + vec2(1, 0)) - tri(p - vec2(1, 0)), tri(p + vec2(0, 1)) - tri(p - vec2(0, 1)));
+  vec2 nrm = normalize(g + 1e-6);                    // ふちの向き（外向き）
+  float lit = pow(max(dot(nrm, -uIn), 0.), 6.);      // 光の来る側のふちほど明るい
+  float rim = smoothstep(1.3, 0., abs(s));           // 細いふち
+  c += vec3(.82, .8, .92) * rim * (.2 + 1.3 * lit);
+  c += vec3(.5, .48, .62) * exp(-abs(s) * .3) * .025; // ふちのにじみ
+  if (s < 0.) {
+    c *= .8;                                         // ガラスが光を少し吸う
+    c += vec3(.62, .6, .78) * smoothstep(-6., -1., s) * (.04 + .12 * lit); // 面取りの照り返し
+    c += vec3(.008, .007, .014) * smoothstep(-70., 0., s);
+  }
+  c += vec3(1.) * exp(-length(p - uP0) / (uW * 1.5)) * .7; // 入口の輝き
 
   // 背景（うっすら紫）と、すみを暗く
   vec2 uv = p / uSize;
-  c += vec3(.013, .009, .024) * (1.2 - length(uv - vec2(.6, .35)));
+  c += vec3(.007, .005, .013) * (1.2 - length(uv - vec2(.6, .35)));
   c *= 1. - .35 * dot(uv - .5, uv - .5);
   // 下は暗くして、文字を読みやすく
   c *= mix(1., .2, smoothstep(.55, 1., uv.y));
@@ -549,12 +566,13 @@ if (gl) {
   const at = gl.getAttribLocation(prog, 'pos');
   gl.enableVertexAttribArray(at);
   gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
-  for (const k of ['uSize', 'uScale', 'uTime', 'uTri', 'uP0', 'uIn', 'uOut', 'uCol', 'uW']) U[k] = gl.getUniformLocation(prog, k);
+  for (const k of ['uSize', 'uScale', 'uTime', 'uTri', 'uP0', 'uIn', 'uOut', 'uCol', 'uW', 'uRef', 'uRef2', 'uRefK']) U[k] = gl.getUniformLocation(prog, k);
 }
 
 const best = Math.min(devicePixelRatio || 1, 1.5); // 解像度のいちばん上
 let W = 0, H = 0, q = window.FIXQ || best * 0.8;  // q：解像度の倍率（重ければ自動で下げる）
-let goal = 0, now = 0, mouse = 0, mouseGoal = 0, heroOn = true;
+let goal = 0, now = 0, heroOn = true;
+let pointer = null, look = 0.1, lookGoal = 0.1; // 光の来る向き（角度）。マウスか指の場所で決まる
 const outArr = new Float32Array(N * 4), colArr = new Float32Array(N * 3);
 
 function size() {
@@ -565,7 +583,10 @@ function size() {
 addEventListener('resize', size);
 size();
 addEventListener('scroll', () => { goal = Math.min(1, scrollY / innerHeight); }, { passive: true });
-addEventListener('pointermove', e => { if (e.pointerType === 'mouse') mouseGoal = e.clientY / innerHeight - 0.5; }, { passive: true });
+// マウス（スマホは指でなぞる）の場所から、プリズムに向かって光が来る
+const point = e => { if (e.clientY < cv.getBoundingClientRect().bottom) pointer = [e.clientX, e.clientY]; };
+addEventListener('pointermove', point, { passive: true });
+addEventListener('pointerdown', point, { passive: true });
 new IntersectionObserver(l => { heroOn = l[0].isIntersecting; }).observe(cv);
 
 let frames = 0, last = 0, slow = 0, lastInfo = 0;
@@ -581,7 +602,6 @@ function frame(t) {
   }
   last = t;
   now += (goal - now) * 0.08;
-  mouse += (mouseGoal - mouse) * 0.05;
 
   // プリズム（正三角形）。縦長の画面では中央の上に
   const tall = W < H * 0.9;
@@ -590,14 +610,29 @@ function frame(t) {
   const turn = (tall ? 0.15 : 0.3) + now * 0.12 + (still ? 0 : Math.sin(t / 4000) * 0.012);
   const tri = [0, 1, 2].map(i => { const a = turn - Math.PI / 2 + i * 2 * Math.PI / 3; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; });
 
-  // 入射角：左の面の内向きの法線から、この角度だけ上にずらして当てる（スクロールで変わる）
-  const low = tri[2], tip = tri[0];
-  const into = unit([low[1] - tip[1], tip[0] - low[0]]);
-  const angle = 0.92 - now * 0.28 + mouse * 0.12;
-  const na = Math.atan2(into[1], into[0]) - angle;
-  const dir = [Math.cos(na), Math.sin(na)];
-  const p0 = [low[0] + (tip[0] - low[0]) * 0.45, low[1] + (tip[1] - low[1]) * 0.45];
-  const face = hit([p0[0] - dir[0] * 10, p0[1] - dir[1] * 10], dir, tri, -1);
+  // 光の来る向き：マウスがあればそこから、なければ左上からゆっくりゆれる
+  const cen = [cx, cy + r * 0.12];
+  if (pointer && Math.hypot(pointer[0] - cen[0], pointer[1] - cen[1]) > r * 0.9) {
+    lookGoal = Math.atan2(cen[1] - pointer[1], cen[0] - pointer[0]);
+  } else if (!pointer) {
+    lookGoal = 0.1 + now * 0.15 + (still ? 0 : Math.sin(t / 3000) * 0.03);
+  }
+  let turnBy = lookGoal - look;
+  turnBy = Math.atan2(Math.sin(turnBy), Math.cos(turnBy)); // いちばん近い回り方で
+  look += turnBy * 0.08;
+  const dir = [Math.cos(look), Math.sin(look)];
+  const face = hit([cen[0] - dir[0] * 5000, cen[1] - dir[1] * 5000], dir, tri, -1);
+  const p0 = face ? face.p : cen;
+  const na = look;
+  const angle = face ? Math.acos(Math.min(1, Math.abs(dot(dir, face.nv)))) : 0; // 入射角
+  // 入口ではね返る光（フレネルの式）
+  let ref = [p0[0], p0[1], 1, 0], refK = 0, ref2 = [0, 0, 0, 0], ref2K = 0;
+  if (face) {
+    const k = 2 * dot(dir, face.nv);
+    ref = [p0[0], p0[1], dir[0] - k * face.nv[0], dir[1] - k * face.nv[1]];
+    const mid = bend(dir, face.nv, 1 / waves[20].n);
+    if (mid) refK = 1 - pass(1, waves[20].n, mid.ci, mid.ct);
+  }
 
   let lo = 9, hi = -9;
   waves.forEach((w, i) => {
@@ -615,6 +650,12 @@ function frame(t) {
             outArr[i * 4] = h.p[0]; outArr[i * 4 + 1] = h.p[1]; outArr[i * 4 + 2] = out.d[0]; outArr[i * 4 + 3] = out.d[1];
             for (let k = 0; k < 3; k++) colArr[i * 3 + k] = w.rgb[k] * power;
             const dev = Math.atan2(out.d[1], out.d[0]) - na;
+            // まん中の色で、出口で中へはね返る光も1本
+            if (i === 20) {
+              const k2 = 2 * dot(d, h.nv), back = [d[0] - k2 * h.nv[0], d[1] - k2 * h.nv[1]];
+              const h2 = hit(h.p, back, tri, h.i);
+              if (h2) { ref2 = [h.p[0], h.p[1], h2.p[0], h2.p[1]]; ref2K = (1 - pass(w.n, 1, out.ci, out.ct)) * power * 2; }
+            }
             lo = Math.min(lo, dev); hi = Math.max(hi, dev);
             ok = true;
           } else { // 全反射
@@ -635,6 +676,9 @@ function frame(t) {
   gl.uniform4fv(U.uOut, outArr);
   gl.uniform3fv(U.uCol, colArr);
   gl.uniform1f(U.uW, r * 0.03 + 2);
+  gl.uniform4fv(U.uRef, ref);
+  gl.uniform4fv(U.uRef2, ref2);
+  gl.uniform2f(U.uRefK, refK, ref2K);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 
   // 右上の数字（1秒に4回だけ書きかえる）
