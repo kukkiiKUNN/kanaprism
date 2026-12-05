@@ -51,6 +51,11 @@ xattr -cr /Applications/KanaPrism.app
 - AI：zenz-v3-small（© Miwa-Keita、CC BY-SA 4.0）
 - AI を動かす道具：llama.cpp（MIT）
 
+## ライセンス
+
+KanaPrism は無料で使えます。ほかの場所で配る・売る・改造する・AI の学習に使うことはできません。くわしくは [LICENSE.md](LICENSE.md)。
+どうしてもしたいときは、先に cookie.dev.license@gmail.com に相談してください。
+
 ## 感想・バグ報告
 
 [Issues](https://github.com/kukkiiKUNN/kanaprism/issues) からどうぞ。
