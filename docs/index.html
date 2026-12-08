@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>KanaPrism — 変換キーのいらない日本語入力</title>
-<meta name="description" content="ローマ字で打つだけで、漢字になる。英字もファイル名もそのまま打てる、Mac / Windows 用の日本語入力。手を止めると、文の流れでもう一度読み直します。">
+<meta name="description" content="ローマ字で打つだけで、漢字になる。英字もファイル名もそのまま打てる、Mac / Windows 用の日本語入力。2秒待つか Tab で漢字にして、文の流れでもう一度読み直します。">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#06050a">
@@ -222,7 +222,7 @@ footer p{max-width:48em}
   <div class="wrap">
     <h1><span>打つだけで、</span><span>漢字になる。</span></h1>
     <div class="under">
-      <p>変換キーも、半角/全角の切り替えもいらない日本語入力。英字もファイル名も、そのまま。手を止めると、文の流れでもう一度読み直します。</p>
+      <p>変換キーも、半角/全角の切り替えもいらない日本語入力。英字もファイル名も、そのまま。2秒待つか Tab で漢字にして、文の流れでもう一度読み直します。</p>
       <div>
         <div class="btns">
           <a class="btn main" href="#get"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3v10m-4-4 4 4 4-4M4 16h12"/></svg>ダウンロード</a>
@@ -241,9 +241,9 @@ footer p{max-width:48em}
     <div class="head show">
       <div>
         <div class="label">Try it here</div>
-        <h2>手を止めると、<br>もう一度読む。</h2>
+        <h2>2秒待つと、<br>漢字になる。</h2>
       </div>
-      <p class="lead">打っている間は、すぐに漢字にします。手を止めると読み直して、答えが割れた所だけを枠で囲みます。下の窓は、本物の KanaPrism のエンジンで動かせます。</p>
+      <p class="lead">打っている間はひらがな。2秒手を止めるか Tab を押すと漢字にして、答えが割れた所だけを枠で囲みます。ひらがなのまま出したいときは、その前に Enter。下の窓は、本物の KanaPrism のエンジンで動かせます。</p>
     </div>
 
     <div class="pad show" id="pad">
@@ -256,7 +256,7 @@ footer p{max-width:48em}
       <div class="kouho" id="kouho"></div>
       <input id="cap" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="ここにローマ字で打つ" disabled>
       <div class="foot">
-        <div class="state"><span id="s1">打っている</span><span id="s2">手を止めた</span><span id="s3">読み直した</span><span id="s4">Tab で候補</span></div>
+        <div class="state"><span id="s1">ひらがなで打つ</span><span id="s2">2秒待つ / Tab</span><span id="s3">漢字にした</span><span id="s4">Tab で候補</span></div>
         <div class="go" id="go">
           <button class="btn main" type="button" id="load"><span id="loadtext">このページで本物を動かす（約 14MB）</span><span class="bar" id="bar"></span></button>
         </div>
@@ -265,7 +265,7 @@ footer p{max-width:48em}
     <div class="chips" id="chips" hidden></div>
     <div class="howto show">
       <div><b>Enter</b>見たまま確定</div>
-      <div><b>Tab</b>次の候補</div>
+      <div><b>Tab</b>漢字に・次の候補</div>
       <div><b>← →</b>枠を選ぶ</div>
       <div><b>Esc</b>やめる・消す</div>
     </div>
@@ -292,7 +292,7 @@ footer p{max-width:48em}
       <p>プリズムが白い光を色に分けるように、KanaPrism は1つの読みを、いくつもの読み方に分けて見くらべます。<b>どれも同じ答えなら、そのまま</b>。<b>答えが割れたら、そこだけ枠で教えます</b>。</p>
       <p>「AI で読み直す」をオンにすると、小さな AI も文全体を読んで、文の流れに合う漢字を選びます（アプリ版だけ）。</p>
     </div>
-    <svg class="zu show" viewBox="0 0 640 440" role="img" aria-label="打ったキーが、すぐ変換と、手を止めたときの読み直しを通って、そろった所と割れた所に分かれる図">
+    <svg class="zu show" viewBox="0 0 640 440" role="img" aria-label="打ったキーが、ひらがなで見せたあと、2秒待つか Tab で漢字にするときの読み直しを通って、そろった所と割れた所に分かれる図">
       <path class="path" d="M120 220 H184"/>
       <path class="path" d="M328 220 H356 M356 220 V96 H392 M356 220 H392 M356 220 V344 H392"/>
       <path class="path" d="M540 96 H568 V180 H584 M540 220 H568 M540 344 H568 V260 H584"/>
@@ -301,12 +301,12 @@ footer p{max-width:48em}
       <rect class="box" x="16" y="180" width="104" height="80" rx="14"/>
       <text x="68" y="216" text-anchor="middle">打った</text><text x="68" y="238" text-anchor="middle">キー</text>
       <rect class="box" x="184" y="168" width="144" height="104" rx="14"/>
-      <text x="256" y="210" text-anchor="middle">すぐ変換</text>
+      <text x="256" y="210" text-anchor="middle">ひらがなで</text>
       <text class="sm" x="256" y="236" text-anchor="middle">打つたびに</text>
-      <text class="sm" x="256" y="254" text-anchor="middle">辞書でつなぐ</text>
+      <text class="sm" x="256" y="254" text-anchor="middle">英字はそのまま</text>
       <rect class="box hot" x="392" y="60" width="148" height="72" rx="14"/>
       <text x="466" y="92" text-anchor="middle">文のつながり</text>
-      <text class="sm" x="466" y="114" text-anchor="middle">手を止めたら</text>
+      <text class="sm" x="466" y="114" text-anchor="middle">2秒か Tab で</text>
       <rect class="box" x="392" y="184" width="148" height="72" rx="14"/>
       <text x="466" y="216" text-anchor="middle">ほかの候補</text>
       <text class="sm" x="466" y="238" text-anchor="middle">近いものを比べる</text>
@@ -329,8 +329,8 @@ footer p{max-width:48em}
   <div class="wrap">
     <div class="show"><div class="label">Keys</div><h2 style="margin-top:20px">覚えるキーは、これだけ。</h2></div>
     <div class="grid show">
-      <div class="k"><span class="cap">Enter</span><h3>見たまま確定</h3><p>いま見えている字を、そのまま入れます。</p></div>
-      <div class="k"><span class="cap">Tab</span><h3>次の候補</h3><p>はじめは、枠で囲まれた所へ飛びます。</p></div>
+      <div class="k"><span class="cap">Enter</span><h3>見たまま確定</h3><p>いま見えている字を、そのまま入れます。漢字にする前なら、ひらがなのまま。</p></div>
+      <div class="k"><span class="cap">Tab</span><h3>漢字に・次の候補</h3><p>ひらがなの所があれば、2秒待たずに漢字に。そのあとは、枠で囲まれた所へ飛びます。</p></div>
       <div class="k"><span class="cap">← →</span><h3>枠を選ぶ</h3><p>選んでいる枠は、ふくらんだり縮んだりします。</p></div>
       <div class="k"><span class="cap">Shift</span> <span class="cap">Tab</span><h3>ひとつ前の候補</h3><p>行きすぎたら戻れます。</p></div>
       <div class="k"><span class="cap">Esc</span><h3>やめる</h3><p>候補えらびをやめる。もう一度押すと打ちかけを消します。</p></div>
@@ -345,7 +345,7 @@ footer p{max-width:48em}
     <div class="show"><div class="label">Light</div><h2 style="margin-top:20px">軽くて、どこにも送らない。</h2></div>
     <div class="rows">
       <div class="row show"><h3>打った字は送らない</h3><p>変換はぜんぶ、パソコンの中だけで動きます。ネットを使うのは、アップデートと AI のファイルをダウンロードするときだけ。</p></div>
-      <div class="row show"><h3>GPU を使わない</h3><p>CPU だけで動きます。重い読み直しは、手を止めたときにだけ。</p></div>
+      <div class="row show"><h3>GPU を使わない</h3><p>CPU だけで動きます。重い読み直しは、漢字にするときにだけ。</p></div>
       <div class="row show"><h3>AI は使うときだけ</h3><p>AI のファイル（約 70MB）は、設定で「AI で読み直す」をオンにしたときに1回だけダウンロードします。5分使わないとメモリから手放します。</p></div>
     </div>
   </div>
@@ -753,11 +753,12 @@ function paint(done, words, keys, focusAt, list, pick) {
 
 // ---- 再生 ----
 const film = [
-  ['k', [['k', '']], 1, 260], ['kino', [['期', ''], ['の', '']], 1, 260],
-  ['kinouha', [['機能', ''], ['は', '']], 1, 320], ['kinouhatomo', [['機能', ''], ['は', ''], ['友', '']], 1, 300],
-  ['kinouhatomodati', [['機能', ''], ['は', ''], ['友達', '']], 1, 330],
-  ['kinouhatomodatitoeiga', [['機能', ''], ['は', ''], ['友達', ''], ['と', ''], ['映画', '']], 1, 380],
-  ['kinouhatomodatitoeigawomimasita.', [['機能', ''], ['は', ''], ['友達', ''], ['と', ''], ['映画', ''], ['を', ''], ['見', ''], ['ました', ''], ['。', '']], 2, 700],
+  ['k', [['k', '']], 1, 260], ['kino', [['きの', '']], 1, 260],
+  ['kinouha', [['きのうは', '']], 1, 320], ['kinouhatomo', [['きのうはとも', '']], 1, 300],
+  ['kinouhatomodati', [['きのうはともだち', '']], 1, 330],
+  ['kinouhatomodatitoeiga', [['きのうはともだちとえいが', '']], 1, 380],
+  ['kinouhatomodatitoeigawomimasita.', [['きのうはともだちとえいがをみました。', '']], 1, 700],
+  ['kinouhatomodatitoeigawomimasita.', [['きのうはともだちとえいがをみました。', '']], 2, 1500],
   ['kinouhatomodatitoeigawomimasita.', [['機能', 'mark'], ['は', 'sure'], ['友達', 'sure'], ['と', 'sure'], ['映画', 'sure'], ['を', 'sure'], ['見', 'mark'], ['ました', 'sure'], ['。', 'sure']], 3, 1500],
   ['kinouhatomodatitoeigawomimasita.', [['昨日', 'mark now'], ['は', 'sure'], ['友達', 'sure'], ['と', 'sure'], ['映画', 'sure'], ['を', 'sure'], ['見', 'mark'], ['ました', 'sure'], ['。', 'sure']], 4, 2600, ['昨日', '機能', '帰納', 'きのう']],
 ];
@@ -784,12 +785,14 @@ function call(fn, keys) {
 function ask(fn, keys) {
   return call(fn, keys).split('\n').filter(Boolean).map(l => {
     const c = l.split('\t');
-    return { text: c[0], kana: c[1], key: `${c[2]}-${c[3]}-${c[1]}`, eiji: c[4] === '1', unsure: c[6] === '1', others: c[7] ? c[7].split('\x1f') : [] };
+    return { text: c[0], kana: c[1], start: +c[2], end: +c[3], key: `${c[2]}-${c[3]}-${c[1]}`, eiji: c[4] === '1', unsure: c[6] === '1', others: c[7] ? c[7].split('\x1f') : [] };
   });
 }
 
 // アプリ版（Mac の InputController）と同じ動き
-const S = { done: '', keys: '', parts: [], checked: false, kouho: {}, picks: {}, choosing: false, focus: 0, timer: 0 };
+const S = { done: '', keys: '', parts: [], checked: false, kouho: {}, picks: {}, choosing: false, focus: 0, timer: 0, upto: 0 };
+// upto：漢字にした所（打ったキーの何文字目まで）。その先はひらがなで見せる
+const shown = p => p.eiji || p.end <= S.upto ? p.text : p.kana;
 const listOf = i => S.kouho[S.parts[i].key] || [S.parts[i].text, ...S.parts[i].others];
 function spots() {
   const u = S.parts.map((p, i) => p.unsure ? i : -1).filter(i => i >= 0);
@@ -809,16 +812,19 @@ function update() {
   if (S.keys) S.timer = setTimeout(() => {
     if (!S.keys || S.choosing) return;
     lights(2);
-    S.timer = setTimeout(() => { checkNow(); draw(); lights(3); }, 150);
-  }, 400);
+    S.timer = setTimeout(henkan, 150);
+  }, 2000); // 2秒キーが来なかったら、漢字にする
 }
+// 打ったところまで全部を漢字にする（読み直しもする）
+function henkanNow() { if (S.upto < S.keys.length || !S.checked) { checkNow(); S.upto = S.keys.length; } }
+function henkan() { clearTimeout(S.timer); henkanNow(); draw(); lights(3); }
 function draw() {
   const words = S.parts.map((p, i) => {
     const now = S.choosing && i === S.focus;
     let cls = '';
     if (S.checked) cls = p.unsure || now ? 'mark' : 'sure';
     if (now) cls += ' now';
-    return { text: p.text, cls };
+    return { text: shown(p), cls };
   });
   let list = null, pick = 0;
   if (S.choosing && S.focus < S.parts.length) { list = listOf(S.focus); pick = Math.max(0, list.indexOf(S.parts[S.focus].text)); }
@@ -826,8 +832,8 @@ function draw() {
 }
 function commit() {
   clearTimeout(S.timer);
-  S.done += S.parts.map(p => p.text).join('');
-  Object.assign(S, { keys: '', parts: [], checked: false, kouho: {}, picks: {}, choosing: false });
+  S.done += S.parts.map(shown).join(''); // 漢字にする前の所は、ひらがなのまま
+  Object.assign(S, { keys: '', parts: [], checked: false, kouho: {}, picks: {}, choosing: false, upto: 0 });
   draw(); lights(0);
 }
 function pick(step) {
@@ -844,6 +850,7 @@ function tab(back) {
     const ans = call('ime_keisan', S.keys);
     if (ans) { S.keys += ans; update(); return; }
   }
+  if (!S.choosing && S.upto < S.keys.length) { henkan(); return; } // まず漢字にする
   if (!S.choosing) {
     if (!S.checked) checkNow();
     const l = spots(); if (!l.length) return;
@@ -862,8 +869,8 @@ cap.addEventListener('keydown', e => {
   else if ((k === 'ArrowLeft' || k === 'ArrowRight') && has) {
     e.preventDefault();
     if (!S.choosing) {
-      if (!S.checked) checkNow();
-      const l = spots(); if (!l.length) return;
+      clearTimeout(S.timer); henkanNow();
+      const l = spots(); if (!l.length) { draw(); lights(3); return; }
       S.focus = k === 'ArrowRight' ? l[0] : l[l.length - 1]; S.choosing = true;
     } else {
       const l = spots(), at = l.indexOf(S.focus);
@@ -872,8 +879,8 @@ cap.addEventListener('keydown', e => {
     draw(); lights(4);
   }
   else if (k === 'Enter') { e.preventDefault(); if (has) commit(); else { S.done += '\n'; draw(); } }
-  else if (k === 'Escape') { e.preventDefault(); if (S.choosing) { S.choosing = false; draw(); } else if (has) { S.keys = ''; S.picks = {}; update(); } }
-  else if (k === 'Backspace') { e.preventDefault(); if (has) { S.keys = S.keys.slice(0, -1); S.choosing = false; update(); } else { S.done = S.done.slice(0, -1); draw(); } }
+  else if (k === 'Escape') { e.preventDefault(); if (S.choosing) { S.choosing = false; draw(); } else if (has) { S.keys = ''; S.picks = {}; S.upto = 0; update(); } }
+  else if (k === 'Backspace') { e.preventDefault(); if (has) { S.upto = Math.min(S.upto, S.parts.length ? S.parts[S.parts.length - 1].start : 0); S.keys = S.keys.slice(0, -1); S.choosing = false; update(); } else { S.done = S.done.slice(0, -1); draw(); } }
 });
 // 打った字は input で受け取る（スマホや iPad のキーボードでも動くように）
 cap.addEventListener('input', () => {
@@ -895,7 +902,7 @@ const examples = ['kinouhatomodatitoeigawomimasita.', 'itousanharaigetukarakaiha
 $('chips').innerHTML = examples.map(x => `<button type="button">${esc(x)}</button>`).join('');
 $('chips').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || !live) return;
-  Object.assign(S, { done: '', keys: b.textContent, kouho: {}, picks: {}, choosing: false });
+  Object.assign(S, { done: '', keys: b.textContent, kouho: {}, picks: {}, choosing: false, upto: 0 });
   update(); cap.focus();
 });
 
